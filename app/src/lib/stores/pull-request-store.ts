@@ -125,7 +125,7 @@ export class PullRequestStore {
       head: {
         repoId: repository.dbID,
         ref: mr.source_branch,
-        sha: '',
+        sha: mr.sha ?? '',
       },
       base: {
         repoId: repository.dbID,

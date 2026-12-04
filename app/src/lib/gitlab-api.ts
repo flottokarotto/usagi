@@ -1,6 +1,6 @@
 import { Account, isGitLabAccount } from '../models/account'
 import { parseRemote } from './remote-parsing'
-import { getHTMLURL, IAPIRepository } from './api'
+import { getHTMLURL, IAPIFullRepository, IAPIRepository } from './api'
 
 export const DefaultGitLabEndpoint = 'https://gitlab.com/api/v4'
 export const DefaultGitLabHTMLURL = 'https://gitlab.com'
@@ -44,6 +44,7 @@ export interface IGitLabMergeRequest {
   readonly updated_at: string
   readonly target_branch: string
   readonly source_branch: string
+  readonly sha?: string
   readonly web_url: string
   readonly draft?: boolean
   readonly work_in_progress?: boolean
@@ -71,6 +72,31 @@ export interface IGitLabCommitStatus {
   readonly target_url: string | null
 }
 
+export interface IGitLabGroup {
+  readonly id: number
+  readonly name: string
+  readonly path: string
+  readonly full_path: string
+  readonly full_name: string
+  readonly web_url: string
+  readonly avatar_url: string | null
+}
+
+export interface IGitLabIssue {
+  readonly id: number
+  readonly iid: number
+  readonly title: string
+  readonly state: 'opened' | 'closed'
+  readonly updated_at: string
+}
+
+export interface IGitLabCreateProjectOptions {
+  readonly name: string
+  readonly description?: string
+  readonly visibility: 'private' | 'internal' | 'public'
+  readonly namespace_id?: number
+}
+
 export function getGitLabAPIEndpoint(baseURL = DefaultGitLabHTMLURL): string {
   let trimmed = baseURL.trim().replace(/\/+$/, '')
   if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
@@ -91,6 +117,16 @@ export function isGitLabEndpoint(endpoint: string): boolean {
   } catch {
     return false
   }
+}
+
+export function isGitLabRepository(repository: {
+  readonly endpoint: string
+  readonly htmlURL: string | null
+}): boolean {
+  return (
+    isGitLabEndpoint(repository.endpoint) ||
+    (repository.htmlURL !== null && isGitLabEndpoint(repository.htmlURL))
+  )
 }
 
 export function isGitLabRemoteURL(
@@ -194,7 +230,9 @@ export class GitLabAPI {
 
   private async request<T>(
     path: string,
-    params?: Record<string, string | number | boolean>
+    params?: Record<string, string | number | boolean>,
+    method: 'GET' | 'POST' = 'GET',
+    body?: Record<string, unknown>
   ): Promise<T> {
     const trimmedPath = path.startsWith('/') ? path.slice(1) : path
     const url = new URL(`${this.endpoint}/${trimmedPath}`)
@@ -213,9 +251,14 @@ export class GitLabAPI {
       'PRIVATE-TOKEN': this.token,
     }
 
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+    }
+
     const response = await fetch(url.toString(), {
-      method: 'GET',
+      method,
       headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     })
 
     if (!response.ok) {
@@ -317,6 +360,69 @@ export class GitLabAPI {
         sha
       )}/statuses`
     )
+  }
+
+  /** Fetch groups accessible by the authenticated user */
+  public async getGroups(
+    minAccessLevel = 30
+  ): Promise<ReadonlyArray<IGitLabGroup>> {
+    return this.request<ReadonlyArray<IGitLabGroup>>('groups', {
+      min_access_level: minAccessLevel,
+      per_page: 100,
+      order_by: 'path',
+      sort: 'asc',
+    })
+  }
+
+  /** Create a new project on GitLab */
+  public async createProject(
+    options: IGitLabCreateProjectOptions
+  ): Promise<IGitLabProject> {
+    const payload: Record<string, unknown> = {
+      name: options.name,
+      visibility: options.visibility,
+      ...(options.description ? { description: options.description } : {}),
+      ...(options.namespace_id !== undefined
+        ? { namespace_id: options.namespace_id }
+        : {}),
+    }
+    return this.request<IGitLabProject>('projects', undefined, 'POST', payload)
+  }
+
+  /** Fetch issues for a project */
+  public async getIssues(
+    projectPathOrId: string | number,
+    state: 'opened' | 'closed' | 'all' = 'opened',
+    updatedAfter?: Date | null
+  ): Promise<ReadonlyArray<IGitLabIssue>> {
+    const encoded = encodeURIComponent(projectPathOrId)
+    const params: Record<string, string | number | boolean> = {
+      state,
+      per_page: 100,
+      ...(updatedAfter ? { updated_after: updatedAfter.toISOString() } : {}),
+    }
+    return this.request<ReadonlyArray<IGitLabIssue>>(
+      `projects/${encoded}/issues`,
+      params
+    )
+  }
+}
+
+/**
+ * Convert a GitLab project to an IAPIFullRepository suitable for Desktop's publish and matching flows.
+ */
+export function gitLabProjectToAPIFullRepository(
+  project: IGitLabProject,
+  endpoint: string
+): IAPIFullRepository {
+  return {
+    ...gitLabProjectToAPIRepository(project, endpoint),
+    parent: undefined,
+    permissions: {
+      pull: true,
+      push: true,
+      admin: false,
+    },
   }
 }
 

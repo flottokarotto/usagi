@@ -189,6 +189,7 @@ import { OpenPullRequestDialog } from './open-pull-request/open-pull-request-dia
 import { sendNonFatalException } from '../lib/helpers/non-fatal-exception'
 import { ICustomIntegration } from '../lib/custom-integration'
 import { createCommitURL } from '../lib/commit-url'
+import { isGitLabRepository } from '../lib/gitlab-api'
 import { InstallingUpdate } from './installing-update/installing-update'
 import { DialogStackContext } from './dialog'
 import { TestNotifications } from './test-notifications/test-notifications'
@@ -758,7 +759,12 @@ export class App extends React.Component<IAppProps, IAppState> {
       branchTip.branch.upstreamWithoutRemote
     )
 
-    const url = `${htmlURL}/${view}/${urlEncodedBranchName}`
+    const isGitLab =
+      state.repository.gitHubRepository !== null &&
+      isGitLabRepository(state.repository.gitHubRepository)
+    const url = isGitLab
+      ? `${htmlURL}/-/${view}/${urlEncodedBranchName}`
+      : `${htmlURL}/${view}/${urlEncodedBranchName}`
     this.props.dispatcher.openInBrowser(url)
   }
 

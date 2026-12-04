@@ -3,6 +3,7 @@ import {
   getRepositoryAccountIdentity,
 } from '../../models/repository'
 import { Account, isSameAccount } from '../../models/account'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 import { IMenuItem } from '../../lib/menu-item'
 import { Repositoryish } from './group-repositories'
 import { writeClipboardText } from '../main-process-proxy'
@@ -39,6 +40,10 @@ export const generateRepositoryListContextMenu = (
   const missing = repository instanceof Repository && repository.missing
   const github =
     repository instanceof Repository && repository.gitHubRepository != null
+  const isGitLab =
+    repository instanceof Repository &&
+    repository.gitHubRepository !== null &&
+    isGitLabRepository(repository.gitHubRepository)
   const openInExternalEditor = config.externalEditorLabel
     ? `Open in ${config.externalEditorLabel}`
     : DefaultEditorLabel
@@ -61,7 +66,7 @@ export const generateRepositoryListContextMenu = (
     },
     { type: 'separator' },
     {
-      label: 'View on GitHub',
+      label: isGitLab ? 'View on GitLab' : 'View on GitHub',
       action: () => config.onViewOnGitHub(repository),
       enabled: github,
     },

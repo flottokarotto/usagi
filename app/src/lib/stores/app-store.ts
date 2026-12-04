@@ -55,6 +55,7 @@ import {
   CopilotLicenseTypeNoAccess,
   IAccountIdentity,
   isDotComAccount,
+  isGitLabAccount,
   isSameAccount,
 } from '../../models/account'
 import { AppMenu, IMenu } from '../../models/app-menu'
@@ -180,6 +181,8 @@ import {
 import {
   getGitLabCreateMergeRequestURL,
   getGitLabWebURLFromRemoteURL,
+  GitLabAPI,
+  gitLabProjectToAPIFullRepository,
   isGitLabEndpoint,
   isGitLabRemoteURL,
 } from '../gitlab-api'
@@ -6485,13 +6488,28 @@ export class AppStore extends TypedBaseStore<IAppState> {
     account: Account,
     org: IAPIOrganization | null
   ): Promise<Repository> {
-    const api = API.fromAccount(account)
-    const apiRepository = await api.createRepository(
-      org,
-      name,
-      description,
-      private_
-    )
+    let apiRepository: IAPIFullRepository
+    if (isGitLabAccount(account)) {
+      const gitlabApi = new GitLabAPI(account.endpoint, account.token)
+      const project = await gitlabApi.createProject({
+        name,
+        description,
+        visibility: private_ ? 'private' : 'public',
+        namespace_id: org?.id,
+      })
+      apiRepository = gitLabProjectToAPIFullRepository(
+        project,
+        account.endpoint
+      )
+    } else {
+      const api = API.fromAccount(account)
+      apiRepository = await api.createRepository(
+        org,
+        name,
+        description,
+        private_
+      )
+    }
 
     const gitStore = this.gitStoreCache.get(repository)
     await gitStore.performFailableOperation(() =>

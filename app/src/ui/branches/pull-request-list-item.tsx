@@ -11,6 +11,7 @@ import { Dispatcher } from '../dispatcher'
 import { dragAndDropManager } from '../../lib/drag-and-drop-manager'
 import { DropTargetType } from '../../models/drag-drop'
 import { getPullRequestCommitRef } from '../../models/pull-request'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 import { formatRelative } from '../../lib/format-relative'
 import { TooltippedContent } from '../lib/tooltipped-content'
 import { getPreferAbsoluteDates } from '../../models/formatting-preferences'
@@ -178,7 +179,10 @@ export class PullRequestListItem extends React.Component<
   }
 
   private renderPullRequestStatus() {
-    const ref = getPullRequestCommitRef(this.props.number)
+    const ref = getPullRequestCommitRef(
+      this.props.number,
+      isGitLabRepository(this.props.repository)
+    )
     return (
       <div className="ci-status-container">
         <CIStatus

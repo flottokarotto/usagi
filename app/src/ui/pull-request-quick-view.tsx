@@ -10,6 +10,7 @@ import { Octicon } from './octicons'
 import * as octicons from './octicons/octicons.generated'
 import classNames from 'classnames'
 import { Emoji } from '../lib/emoji'
+import { isGitLabRepository } from '../lib/gitlab-api'
 
 /**
  * The max height of the visible quick view card is 556 (500 for scrollable
@@ -164,6 +165,10 @@ export class PullRequestQuickView extends React.Component<
   }
 
   private renderHeader = (): JSX.Element => {
+    const isGitLab = isGitLabRepository(
+      this.props.pullRequest.base.gitHubRepository
+    )
+
     return (
       <header className="header">
         <Octicon symbol={octicons.listUnordered} />
@@ -173,7 +178,7 @@ export class PullRequestQuickView extends React.Component<
           onClick={this.onViewOnGitHub}
           role="link"
         >
-          View on GitHub
+          {isGitLab ? 'View on GitLab' : 'View on GitHub'}
           <Octicon symbol={octicons.linkExternal} />
         </Button>
       </header>

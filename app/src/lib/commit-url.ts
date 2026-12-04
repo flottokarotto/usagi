@@ -1,7 +1,8 @@
 import * as crypto from 'crypto'
 import { GitHubRepository } from '../models/github-repository'
+import { isGitLabRepository } from './gitlab-api'
 
-/** Method to create the url for viewing a commit on dotcom */
+/** Method to create the url for viewing a commit on GitHub or GitLab */
 export function createCommitURL(
   gitHubRepository: GitHubRepository,
   SHA: string,
@@ -13,12 +14,22 @@ export function createCommitURL(
     return null
   }
 
+  const isGitLab = isGitLabRepository(gitHubRepository)
+  const commitBase = isGitLab
+    ? `${baseURL}/-/commit/${SHA}`
+    : `${baseURL}/commit/${SHA}`
+
   if (filePath === undefined) {
-    return `${baseURL}/commit/${SHA}`
+    return commitBase
+  }
+
+  if (isGitLab) {
+    const fileHash = crypto.createHash('sha1').update(filePath).digest('hex')
+    return `${commitBase}#${fileHash}`
   }
 
   const fileHash = crypto.createHash('sha256').update(filePath).digest('hex')
   const fileSuffix = '#diff-' + fileHash
 
-  return `${baseURL}/commit/${SHA}${fileSuffix}`
+  return `${commitBase}${fileSuffix}`
 }

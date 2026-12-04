@@ -6,6 +6,7 @@ import {
 } from '../../models/repository'
 import { Dispatcher, defaultErrorHandler } from '../../ui/dispatcher'
 import { API, APICheckConclusion, IAPIComment } from '../api'
+import { isGitLabRepository } from '../gitlab-api'
 import { getAccountForRepository } from '../get-account-for-repository'
 import { showNotification } from '../notifications/show-notification'
 import {
@@ -207,7 +208,10 @@ export class NotificationsDebugStore {
     dispatcher: Dispatcher
   ) {
     const commitSha = pullRequest.head.sha
-    const commitRef = getPullRequestCommitRef(pullRequest.pullRequestNumber)
+    const commitRef = getPullRequestCommitRef(
+      pullRequest.pullRequestNumber,
+      isGitLabRepository(pullRequest.base.gitHubRepository)
+    )
     const checks = await this.notificationsStore.getChecksForRef(
       repository,
       commitRef

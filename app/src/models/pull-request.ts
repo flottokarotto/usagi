@@ -1,8 +1,13 @@
 import { GitHubRepository } from './github-repository'
 
-/** Returns the commit ref for a given pull request number. */
-export function getPullRequestCommitRef(pullRequestNumber: number) {
-  return `refs/pull/${pullRequestNumber}/head`
+/** Returns the commit ref for a given pull or merge request number. */
+export function getPullRequestCommitRef(
+  pullRequestNumber: number,
+  isGitLab = false
+) {
+  return isGitLab
+    ? `refs/merge-requests/${pullRequestNumber}/head`
+    : `refs/pull/${pullRequestNumber}/head`
 }
 
 export class PullRequestRef {

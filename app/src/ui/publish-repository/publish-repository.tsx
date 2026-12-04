@@ -1,6 +1,7 @@
 import * as React from 'react'
-import { Account } from '../../models/account'
+import { Account, isGitLabAccount } from '../../models/account'
 import { API, IAPIOrganization } from '../../lib/api'
+import { GitLabAPI } from '../../lib/gitlab-api'
 import { TextBox } from '../lib/text-box'
 import { Select } from '../lib/select'
 import { DialogContent } from '../dialog'
@@ -66,8 +67,28 @@ export class PublishRepository extends React.Component<
     if (account === null) {
       return
     }
-    const api = API.fromAccount(account)
-    const apiOrgs = await api.fetchOrgs()
+
+    let apiOrgs: ReadonlyArray<IAPIOrganization>
+    if (isGitLabAccount(account)) {
+      try {
+        const gitlabApi = new GitLabAPI(account.endpoint, account.token)
+        const groups = await gitlabApi.getGroups()
+        apiOrgs = groups.map(g => ({
+          id: g.id,
+          login: g.full_path,
+          url: g.web_url,
+          avatar_url: g.avatar_url ?? '',
+          type: 'Organization',
+          html_url: g.web_url,
+        }))
+      } catch (e) {
+        log.warn('Failed to fetch GitLab groups for publish', e)
+        apiOrgs = []
+      }
+    } else {
+      const api = API.fromAccount(account)
+      apiOrgs = await api.fetchOrgs()
+    }
 
     // Ignore organizations for an account that's no longer selected.
     if (this.props.account !== account) {
@@ -123,10 +144,13 @@ export class PublishRepository extends React.Component<
       return null
     }
 
+    const isGitLab =
+      this.props.account !== null && isGitLabAccount(this.props.account)
+
     const options = new Array<JSX.Element>()
     options.push(
       <option value={-1} key={-1}>
-        None
+        {isGitLab ? 'None (personal)' : 'None'}
       </option>
     )
 
@@ -147,7 +171,7 @@ export class PublishRepository extends React.Component<
 
     return (
       <Select
-        label="Organization"
+        label={isGitLab ? 'Group' : 'Organization'}
         value={selectedIndex.toString()}
         onChange={this.onOrgChange}
       >

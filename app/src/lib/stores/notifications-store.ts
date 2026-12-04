@@ -11,6 +11,7 @@ import {
 import { ForkContributionTarget } from '../../models/workflow-preferences'
 import { getVerbForPullRequestReview } from '../../ui/notifications/pull-request-review-helpers'
 import { API, APICheckConclusion, IAPIComment } from '../api'
+import { isGitLabRepository } from '../gitlab-api'
 import {
   IRefCheck,
   apiCheckRunToRefCheck,
@@ -384,7 +385,10 @@ export class NotificationsStore {
 
     const checks = await this.getChecksForRef(
       repository,
-      getPullRequestCommitRef(pullRequest.pullRequestNumber)
+      getPullRequestCommitRef(
+        pullRequest.pullRequestNumber,
+        isGitLabRepository(pullRequest.base.gitHubRepository)
+      )
     )
     if (checks === null || repository !== this.repository) {
       return

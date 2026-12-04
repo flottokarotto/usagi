@@ -10,6 +10,7 @@ import classNames from 'classnames'
 import memoizeOne from 'memoize-one'
 import { IMenuItem, showContextualMenu } from '../../lib/menu-item'
 import { getDotComAPIEndpoint } from '../../lib/api'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 import { writeClipboardText } from '../main-process-proxy'
 import { RowIndexPath } from '../lib/list/list-row-index-path'
 import { assertNever } from '../../lib/fatal-error'
@@ -749,11 +750,12 @@ export class CommitList extends React.Component<
     let viewOnGitHubLabel = 'View on GitHub'
     const gitHubRepository = this.props.gitHubRepository
 
-    if (
-      gitHubRepository &&
-      gitHubRepository.endpoint !== getDotComAPIEndpoint()
-    ) {
-      viewOnGitHubLabel = 'View on GitHub Enterprise'
+    if (gitHubRepository) {
+      if (isGitLabRepository(gitHubRepository)) {
+        viewOnGitHubLabel = 'View on GitLab'
+      } else if (gitHubRepository.endpoint !== getDotComAPIEndpoint()) {
+        viewOnGitHubLabel = 'View on GitHub Enterprise'
+      }
     }
 
     const items: IMenuItem[] = []

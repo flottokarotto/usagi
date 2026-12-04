@@ -2,6 +2,18 @@ import 'fake-indexeddb/auto'
 import 'global-jsdom/register'
 import { mock } from 'node:test'
 
+if (
+  globalThis.localStorage === undefined &&
+  typeof window !== 'undefined' &&
+  window.localStorage !== undefined
+) {
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: window.localStorage,
+    configurable: true,
+    writable: true,
+  })
+}
+
 // These constants are defined by Webpack at build time, but since tests aren't
 // built with Webpack we need to make sure these exist at runtime.
 const packageInfo = await import('../package.json')

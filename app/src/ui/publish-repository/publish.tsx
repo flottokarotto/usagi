@@ -222,6 +222,11 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
               : 'Sign in to GitHub Enterprise'}
           </LinkButton>
         </Row>
+        <Row className="sign-in-enterprise">
+          <LinkButton onClick={this.signInGitLab}>
+            {__DARWIN__ ? 'Sign In to GitLab' : 'Sign in to GitLab'}
+          </LinkButton>
+        </Row>
       </>
     )
   }
@@ -262,6 +267,10 @@ export class Publish extends React.Component<IPublishProps, IPublishState> {
       undefined,
       this.onSignInResult
     )
+  }
+
+  private signInGitLab = () => {
+    this.props.dispatcher.showGitLabSignInDialog()
   }
 
   private publishRepository = async () => {

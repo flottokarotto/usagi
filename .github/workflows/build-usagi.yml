@@ -27,6 +27,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Run unit tests
+        run:
+          npm test -- app/test/unit/gitlab-api-test.ts
+          app/test/unit/commit-url-test.ts app/test/unit/issues-store-test.ts
+          app/test/unit/commit-status-store-test.ts
+          app/test/unit/api-repositories-store-test.ts
+          app/test/unit/pull-request-refs-test.ts
+
       - name: Build production app
         run: npm run build:prod
         env:

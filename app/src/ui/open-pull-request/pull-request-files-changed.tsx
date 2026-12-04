@@ -24,6 +24,7 @@ import { IConstrainedValue } from '../../lib/app-state'
 import { clamp } from '../../lib/clamp'
 import { getDotComAPIEndpoint } from '../../lib/api'
 import { createCommitURL } from '../../lib/commit-url'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 import { DiffOptions } from '../diff/diff-options'
 
 interface IPullRequestFilesChangedProps {
@@ -212,11 +213,18 @@ export class PullRequestFilesChanged extends React.Component<
 
     const { nonLocalCommitSHA } = this.props
     const { gitHubRepository } = repository
+    const isGitLab =
+      gitHubRepository !== null && isGitLabRepository(gitHubRepository)
     const isEnterprise =
-      gitHubRepository && gitHubRepository.endpoint !== getDotComAPIEndpoint()
+      !isGitLab &&
+      gitHubRepository !== null &&
+      gitHubRepository.endpoint !== getDotComAPIEndpoint()
+    const viewLabel = isGitLab
+      ? 'View on GitLab'
+      : `View on GitHub${isEnterprise ? ' Enterprise' : ''}`
 
     items.push({
-      label: `View on GitHub${isEnterprise ? ' Enterprise' : ''}`,
+      label: viewLabel,
       action: () => this.onViewOnGitHub(file),
       enabled: nonLocalCommitSHA !== null && gitHubRepository !== null,
     })

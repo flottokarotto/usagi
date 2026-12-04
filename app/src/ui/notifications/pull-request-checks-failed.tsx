@@ -14,6 +14,7 @@ import {
 } from '../../lib/ci-checks/ci-checks'
 import { Account } from '../../models/account'
 import { API, IAPIWorkflowJobStep } from '../../lib/api'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 import { getAccountForRepository } from '../../lib/get-account-for-repository'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
@@ -313,7 +314,8 @@ export class PullRequestChecksFailed extends React.Component<
     this.props.dispatcher.incrementMetric('checksFailedDialogRerunChecksCount')
 
     const prRef = getPullRequestCommitRef(
-      this.props.pullRequest.pullRequestNumber
+      this.props.pullRequest.pullRequestNumber,
+      isGitLabRepository(this.props.pullRequest.base.gitHubRepository)
     )
 
     this.props.dispatcher.showPopup({

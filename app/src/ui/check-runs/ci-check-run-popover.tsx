@@ -32,6 +32,7 @@ import {
   supportsRerunningIndividualOrFailedChecks,
 } from '../../lib/endpoint-capabilities'
 import { getPullRequestCommitRef } from '../../models/pull-request'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 import { CICheckReRunButton } from './ci-check-re-run-button'
 import groupBy from 'lodash/groupBy'
 import { toSentence } from '../../lib/to_sentence'
@@ -96,7 +97,10 @@ export class CICheckRunPopover extends React.PureComponent<
     const cachedStatus = this.props.dispatcher.tryGetCommitStatus(
       this.props.repository,
       this.props.localRepository,
-      getPullRequestCommitRef(this.props.prNumber)
+      getPullRequestCommitRef(
+        this.props.prNumber,
+        isGitLabRepository(this.props.repository)
+      )
     )
 
     this.state = {
@@ -110,7 +114,10 @@ export class CICheckRunPopover extends React.PureComponent<
     const combinedCheck = this.props.dispatcher.tryGetCommitStatus(
       this.props.repository,
       this.props.localRepository,
-      getPullRequestCommitRef(this.props.prNumber),
+      getPullRequestCommitRef(
+        this.props.prNumber,
+        isGitLabRepository(this.props.repository)
+      ),
       this.props.branchName
     )
 
@@ -132,7 +139,10 @@ export class CICheckRunPopover extends React.PureComponent<
       const check = this.props.dispatcher.tryGetCommitStatus(
         this.props.repository,
         this.props.localRepository,
-        getPullRequestCommitRef(this.props.prNumber),
+        getPullRequestCommitRef(
+          this.props.prNumber,
+          isGitLabRepository(this.props.repository)
+        ),
         this.props.branchName
       )
       this.onStatus(check)
@@ -146,7 +156,10 @@ export class CICheckRunPopover extends React.PureComponent<
     this.statusSubscription = this.props.dispatcher.subscribeToCommitStatus(
       this.props.repository,
       this.props.localRepository,
-      getPullRequestCommitRef(this.props.prNumber),
+      getPullRequestCommitRef(
+        this.props.prNumber,
+        isGitLabRepository(this.props.repository)
+      ),
       this.onStatus,
       this.props.branchName
     )
@@ -227,7 +240,10 @@ export class CICheckRunPopover extends React.PureComponent<
       checkRuns: checkRuns ?? this.state.checkRuns,
       repository: this.props.repository,
       localRepository: this.props.localRepository,
-      prRef: getPullRequestCommitRef(this.props.prNumber),
+      prRef: getPullRequestCommitRef(
+        this.props.prNumber,
+        isGitLabRepository(this.props.repository)
+      ),
       failedOnly,
     })
   }

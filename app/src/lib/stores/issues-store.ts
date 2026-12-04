@@ -1,6 +1,7 @@
 import { IssuesDatabase, IIssue } from '../databases/issues-database'
 import { API, IAPIIssue } from '../api'
-import { Account } from '../../models/account'
+import { Account, isGitLabAccount } from '../../models/account'
+import { GitLabAPI } from '../gitlab-api'
 import { GitHubRepository } from '../../models/github-repository'
 import { compare, compareDescending } from '../compare'
 import { DefaultMaxHits } from '../../ui/autocompletion/common'
@@ -65,6 +66,25 @@ export class IssuesStore {
    * been closed and update or add any issues that have changed or been added.
    */
   public async refreshIssues(repository: GitHubRepository, account: Account) {
+    if (isGitLabAccount(account)) {
+      const api = new GitLabAPI(account.endpoint, account.token)
+      const lastUpdatedAt = await this.getLatestUpdatedAt(repository)
+      const state = lastUpdatedAt ? 'all' : 'opened'
+      const gitLabIssues = await api.getIssues(
+        `${repository.owner.login}/${repository.name}`,
+        state,
+        lastUpdatedAt
+      )
+      const issues: ReadonlyArray<IAPIIssue> = gitLabIssues.map(issue => ({
+        number: issue.iid,
+        title: issue.title,
+        state: issue.state === 'opened' ? 'open' : 'closed',
+        updated_at: issue.updated_at,
+      }))
+      await this.storeIssues(issues, repository)
+      return
+    }
+
     const api = API.fromAccount(account)
     const lastUpdatedAt = await this.getLatestUpdatedAt(repository)
 

@@ -2,6 +2,7 @@ import * as React from 'react'
 
 import { encodePathAsUrl } from '../../lib/path'
 import { Repository } from '../../models/repository'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 import { LinkButton } from '../lib/link-button'
 import { MenuIDs } from '../../models/menu-ids'
 import { IMenu, MenuItem } from '../../models/app-menu'
@@ -278,15 +279,17 @@ export class NoChanges extends React.Component<
     this.props.dispatcher.incrementMetric('suggestedStepOpenWorkingDirectory')
 
   private renderViewOnGitHub() {
-    const isGitHub = this.props.repository.gitHubRepository !== null
+    const { gitHubRepository } = this.props.repository
 
-    if (!isGitHub) {
+    if (gitHubRepository === null) {
       return null
     }
 
+    const hostLabel = isGitLabRepository(gitHubRepository) ? 'GitLab' : 'GitHub'
+
     return this.renderMenuBackedAction(
       'view-repository-on-github',
-      `Open the repository page on GitHub in your browser`,
+      `Open the repository page on ${hostLabel} in your browser`,
       undefined,
       this.onViewOnGitHubClicked
     )

@@ -59,6 +59,7 @@ import type {
 import type { IBYOKProvider } from '../../lib/copilot/byok'
 import { RepositoryStateCache } from '../../lib/stores/repository-state-cache'
 import { getTipSha } from '../../lib/tip'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 
 import { Account, IAccountIdentity } from '../../models/account'
 import { AppMenu, ExecutableMenuItem } from '../../models/app-menu'
@@ -3110,14 +3111,20 @@ export class Dispatcher {
     return this.appStore._createTutorialRepository(account)
   }
 
-  /** Open the issue creation page for a GitHub repository in a browser */
+  /** Open the issue creation page for a GitHub or GitLab repository in a browser */
   public async openIssueCreationPage(repository: Repository): Promise<boolean> {
     // Default to creating issue on parent repo
     // See https://github.com/desktop/desktop/issues/9232 for rationale
     const url = getGitHubHtmlUrl(repository)
     if (url !== null) {
       this.statsStore.increment('issueCreationWebpageOpenedCount')
-      return this.appStore._openInBrowser(`${url}/issues/new/choose`)
+      const isGitLab =
+        repository.gitHubRepository !== null &&
+        isGitLabRepository(repository.gitHubRepository)
+      const issueUrl = isGitLab
+        ? `${url}/-/issues/new`
+        : `${url}/issues/new/choose`
+      return this.appStore._openInBrowser(issueUrl)
     } else {
       return false
     }

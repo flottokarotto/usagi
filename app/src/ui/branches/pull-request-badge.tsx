@@ -5,6 +5,7 @@ import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { ICombinedRefCheck } from '../../lib/ci-checks/ci-checks'
 import { getPullRequestCommitRef } from '../../models/pull-request'
+import { isGitLabRepository } from '../../lib/gitlab-api'
 import { Button } from '../lib/button'
 
 interface IPullRequestBadgeProps {
@@ -82,7 +83,10 @@ export class PullRequestBadge extends React.Component<
   }
 
   public render() {
-    const ref = getPullRequestCommitRef(this.props.number)
+    const ref = getPullRequestCommitRef(
+      this.props.number,
+      isGitLabRepository(this.props.repository)
+    )
     return (
       <Button
         className="pr-badge"
