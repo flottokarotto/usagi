@@ -163,7 +163,7 @@ export function showTestUI(
     case 'test-prioritized-update-banner':
       return showFakeUpdateBanner({
         isPriority: true,
-        priorityInfoUrl: 'https://desktop.github.com',
+        priorityInfoUrl: 'https://github.com/flottokarotto/usagi/releases',
       })
     case 'test-update-existing-git-lfs-filters':
       return dispatcher.showPopup({ type: PopupType.LFSAttributeMismatch })
@@ -349,7 +349,7 @@ export function showTestUI(
   function showTestNoExternalEditor() {
     dispatcher.postError(
       new ExternalEditorError(
-        `No suitable editors installed for GitHub Desktop to launch. Install ${suggestedExternalEditor.name} for your platform and restart GitHub Desktop to try again.`,
+        `No suitable editors installed for Usagi to launch. Install ${suggestedExternalEditor.name} for your platform and restart Usagi to try again.`,
         { suggestDefaultEditor: true }
       )
     )

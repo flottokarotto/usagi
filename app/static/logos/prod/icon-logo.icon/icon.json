@@ -1,8 +1,8 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.56772,0.25840,0.76000,1.00000",
-      "srgb:0.35121,0.06360,0.53000,1.00000"
+      "srgb:0.98824,0.42745,0.14902,1.00000",
+      "srgb:0.41961,0.30980,0.73333,1.00000"
     ],
     "orientation" : {
       "start" : {
@@ -33,7 +33,7 @@
             }
           ],
           "image-name" : "1 – Layer 3.svg",
-          "name" : "octocat"
+          "name" : "usagi"
         }
       ],
       "name" : "foreground",

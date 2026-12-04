@@ -90,7 +90,7 @@ class UpdateInfo extends React.Component<IUpdateInfoProps> {
 export class About extends React.Component<IAboutProps> {
   private get canCheckForUpdates() {
     return (
-      __RELEASE_CHANNEL__ !== 'development' ||
+      (__RELEASE_CHANNEL__ !== 'development' && __UPDATES_URL__.length > 0) ||
       this.props.allowDevelopment === true
     )
   }
@@ -147,6 +147,18 @@ export class About extends React.Component<IAboutProps> {
     }
 
     if (!this.canCheckForUpdates) {
+      if (__RELEASE_CHANNEL__ !== 'development') {
+        return (
+          <p>
+            Automatic updates are not configured for this build. Check the{' '}
+            <LinkButton uri="https://github.com/flottokarotto/usagi/releases">
+              Releases page
+            </LinkButton>{' '}
+            for new versions.
+          </p>
+        )
+      }
+
       return (
         <p>
           The application is currently running in development and will not
@@ -210,8 +222,8 @@ export class About extends React.Component<IAboutProps> {
         <DialogError>
           This operating system is no longer supported. Software updates have
           been disabled.{' '}
-          <LinkButton uri="https://docs.github.com/en/desktop/installing-and-configuring-github-desktop/overview/supported-operating-systems">
-            Supported operating systems
+          <LinkButton uri="https://github.com/flottokarotto/usagi">
+            Usagi repository
           </LinkButton>
         </DialogError>
       )
@@ -222,7 +234,11 @@ export class About extends React.Component<IAboutProps> {
         <DialogError>
           Couldn't determine the last time an update check was performed. You
           may be running an old version. Please try manually checking for
-          updates and contact GitHub Support if the problem persists
+          updates or{' '}
+          <LinkButton uri="https://github.com/flottokarotto/usagi/issues">
+            open an issue on the Usagi repository
+          </LinkButton>{' '}
+          if the problem persists.
         </DialogError>
       )
     }
@@ -283,7 +299,7 @@ export class About extends React.Component<IAboutProps> {
           <div className="terms-and-license-container">
             <p className="no-padding terms-and-license">
               <LinkButton onClick={this.props.onShowTermsAndConditions}>
-                Terms and Conditions
+                License &amp; Legal Notices
               </LinkButton>
             </p>
             <p className="no-padding terms-and-license">

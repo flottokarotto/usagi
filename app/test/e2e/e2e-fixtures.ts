@@ -1,7 +1,7 @@
 /* eslint-disable no-sync */
 
 /**
- * Shared Playwright fixtures for GitHub Desktop e2e tests.
+ * Shared Playwright fixtures for Usagi Desktop e2e tests.
  *
  * Provides:
  *  - `app`  — the ElectronApplication instance
@@ -101,7 +101,7 @@ export function terminateWindowsUpdaterProcesses() {
     return
   }
 
-  for (const imageName of ['Update.exe', 'GitHubDesktop.exe']) {
+  for (const imageName of ['Update.exe', 'Usagi.exe']) {
     spawnSync('taskkill', ['/F', '/T', '/IM', imageName], {
       stdio: 'ignore',
       windowsHide: true,

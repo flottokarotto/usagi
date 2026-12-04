@@ -224,13 +224,17 @@ class UpdateStore {
   }
 
   private async getUpdatesUrl(skipGuidCheck: boolean) {
+    if (!__UPDATES_URL__) {
+      return null
+    }
+
     let url = null
 
     try {
       url = new URL(__UPDATES_URL__)
     } catch (e) {
       log.error('Error parsing updates url', e)
-      return __UPDATES_URL__
+      return null
     }
 
     if (skipGuidCheck) {
@@ -271,8 +275,13 @@ class UpdateStore {
   }
 
   private async updatePriorityUpdateStatus() {
+    const updatesUrl = await this.getUpdatesUrl(false)
+    if (updatesUrl === null) {
+      return
+    }
+
     try {
-      const response = await fetch(await this.getUpdatesUrl(false), {
+      const response = await fetch(updatesUrl, {
         method: 'HEAD',
         headers: { 'user-agent': getUserAgent() },
       })

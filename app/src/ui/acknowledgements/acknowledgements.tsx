@@ -61,10 +61,14 @@ export class Acknowledgements extends React.Component<
   }
 
   private renderLicenses(licenses: Licenses) {
+    const appKeys = new Set([
+      `usagi@${this.props.applicationVersion}`,
+      `desktop@${this.props.applicationVersion}`,
+    ])
     const elements = []
-    for (const [index, key] of Object.keys(licenses).sort().entries()) {
-      // The first entry is Desktop itself. We don't need to thank us.
-      if (index === 0) {
+    for (const key of Object.keys(licenses).sort()) {
+      // The app itself is displayed in the header above.
+      if (appKeys.has(key)) {
         continue
       }
 
@@ -107,9 +111,12 @@ export class Acknowledgements extends React.Component<
 
     let desktopLicense: JSX.Element | null = null
     if (licenses) {
-      const key = `desktop@${this.props.applicationVersion}`
-      const entry = licenses[key]
-      desktopLicense = <p className="license-text">{entry.sourceText}</p>
+      const entry =
+        licenses[`usagi@${this.props.applicationVersion}`] ??
+        licenses[`desktop@${this.props.applicationVersion}`]
+      if (entry?.sourceText) {
+        desktopLicense = <p className="license-text">{entry.sourceText}</p>
+      }
     }
 
     return (
@@ -121,9 +128,12 @@ export class Acknowledgements extends React.Component<
       >
         <DialogContent>
           <p>
-            <LinkButton uri={WebsiteURL}>Usagi</LinkButton> is an open
-            source project published under the MIT License. You can view the
-            source code and contribute to this project on{' '}
+            <LinkButton uri={WebsiteURL}>Usagi</LinkButton> is an open source
+            project published under the MIT License, forked from{' '}
+            <LinkButton uri="https://github.com/desktop/desktop">
+              GitHub Desktop
+            </LinkButton>
+            . You can view the source code and contribute to this project on{' '}
             <LinkButton uri={RepositoryURL}>GitHub</LinkButton>.
           </p>
 

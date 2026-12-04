@@ -301,15 +301,14 @@ describe('StatsStore', () => {
       )
       const warn = t.mock.method(log, 'warn')
       let requestBody: string | undefined
-      t.mock.method(
-        globalThis,
-        'fetch',
-        async (_input: string | URL | Request, init?: RequestInit) => {
-          requestBody = typeof init?.body === 'string' ? init.body : undefined
+      const store = new StatsStore(
+        statsDb,
+        new TestActivityMonitor(),
+        async body => {
+          requestBody = JSON.stringify(buildStatsPayload(body))
           return new Response(null, { status: 200 })
         }
       )
-      const store = new StatsStore(statsDb, new TestActivityMonitor())
       await store.increment('commits')
 
       assert.strictEqual(await store.sendStats([], []), true)
@@ -327,31 +326,16 @@ describe('StatsStore', () => {
       )
     })
   }
-  it('posts structured stats to the new endpoint by default', async t => {
+  it('serializes structured stats payloads', async () => {
     statsDb = await createStatsDb()
     const activityMonitor = new TestActivityMonitor()
-    let requestUrl: string | undefined
     let requestBody: string | undefined
-    const previousPreviewFeatures = process.env.GITHUB_DESKTOP_PREVIEW_FEATURES
     localStorage.setItem('has-sent-stats-opt-in-ping', '1')
-    delete process.env.GITHUB_DESKTOP_PREVIEW_FEATURES
-    t.after(() => {
-      if (previousPreviewFeatures !== undefined) {
-        process.env.GITHUB_DESKTOP_PREVIEW_FEATURES = previousPreviewFeatures
-      }
+
+    const store = new StatsStore(statsDb, activityMonitor, async body => {
+      requestBody = JSON.stringify(buildStatsPayload(body))
+      return new Response(null, { status: 200 })
     })
-
-    t.mock.method(
-      globalThis,
-      'fetch',
-      async (input: string | URL | Request, init?: RequestInit) => {
-        requestUrl = String(input)
-        requestBody = typeof init?.body === 'string' ? init.body : undefined
-        return new Response(null, { status: 200 })
-      }
-    )
-
-    const store = new StatsStore(statsDb, activityMonitor)
     await store.increment('commits')
     await store.increment('checksFailedNotificationShownCount')
     await store.recordLaunchStats({
@@ -361,10 +345,6 @@ describe('StatsStore', () => {
     })
 
     assert.strictEqual(await store.sendStats([], []), true)
-    assert.strictEqual(
-      requestUrl,
-      'https://cafe.github.com/twirp/clientappsfe.observability.v1.TelemetryAPI/RecordEvents'
-    )
     assert.notStrictEqual(requestBody, undefined)
 
     const payload = JSON.parse(requestBody ?? '')
@@ -396,7 +376,7 @@ describe('StatsStore', () => {
     assert.ok(Buffer.byteLength(requestBody ?? '') < 16 * 1024)
   })
 
-  it('posts structured opt-in pings to the new endpoint', async t => {
+  it('serializes structured opt-in pings', async t => {
     statsDb = await createStatsDb()
     const activityMonitor = new TestActivityMonitor()
     let requestBody: string | undefined
@@ -404,30 +384,17 @@ describe('StatsStore', () => {
     const requestReceived = new Promise<void>(resolve => {
       resolveRequest = resolve
     })
-    const previousPreviewFeatures = process.env.GITHUB_DESKTOP_PREVIEW_FEATURES
-    process.env.GITHUB_DESKTOP_PREVIEW_FEATURES = '1'
     localStorage.removeItem('has-sent-stats-opt-in-ping')
     localStorage.removeItem('stats-opt-out')
     t.after(() => {
       localStorage.removeItem('stats-opt-out')
-      if (previousPreviewFeatures === undefined) {
-        delete process.env.GITHUB_DESKTOP_PREVIEW_FEATURES
-      } else {
-        process.env.GITHUB_DESKTOP_PREVIEW_FEATURES = previousPreviewFeatures
-      }
     })
 
-    t.mock.method(
-      globalThis,
-      'fetch',
-      async (_input: string | URL | Request, init?: RequestInit) => {
-        requestBody = typeof init?.body === 'string' ? init.body : undefined
-        resolveRequest?.()
-        return new Response(null, { status: 200 })
-      }
-    )
-
-    new StatsStore(statsDb, activityMonitor)
+    new StatsStore(statsDb, activityMonitor, async body => {
+      requestBody = JSON.stringify(buildStatsPayload(body))
+      resolveRequest?.()
+      return new Response(null, { status: 200 })
+    })
     await requestReceived
 
     const payload = JSON.parse(requestBody ?? '')
@@ -439,5 +406,19 @@ describe('StatsStore', () => {
         previousOptInValue: 'null',
       },
     })
+  })
+
+  it('does not send telemetry requests to GitHub endpoints by default', async t => {
+    statsDb = await createStatsDb()
+    localStorage.setItem('has-sent-stats-opt-in-ping', '1')
+    const fetchMock = t.mock.method(globalThis, 'fetch', async () => {
+      throw new Error('Unexpected telemetry request')
+    })
+
+    const store = new StatsStore(statsDb, new TestActivityMonitor())
+    await store.increment('commits')
+
+    assert.strictEqual(await store.sendStats([], []), true)
+    assert.strictEqual(fetchMock.mock.callCount(), 0)
   })
 })

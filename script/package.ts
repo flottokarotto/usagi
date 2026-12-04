@@ -107,15 +107,23 @@ function packageWindows() {
     setupMsi: getWindowsInstallerName(),
   }
 
-  if (shouldMakeDelta()) {
-    const url = new URL(getUpdatesURL())
+  const updatesUrl = getUpdatesURL()
+  if (shouldMakeDelta() && updatesUrl.length > 0) {
+    const url = new URL(updatesUrl)
     // Make sure Squirrel.Windows isn't affected by partially or completely
     // disabled releases.
     url.searchParams.set('bypassStaggeredRelease', '1')
     options.remoteReleases = url.toString()
   }
 
-  if (isGitHubActions() && isPublishable()) {
+  const acsAccountName = process.env.AZURE_CODE_SIGNING_ACCOUNT_NAME
+  const acsProfileName = process.env.AZURE_CODE_SIGNING_CERT_PROFILE_NAME
+  if (
+    isGitHubActions() &&
+    isPublishable() &&
+    acsAccountName &&
+    acsProfileName
+  ) {
     assertNonNullable(process.env.RUNNER_TEMP, 'Missing RUNNER_TEMP env var')
 
     const acsPath = join(process.env.RUNNER_TEMP, 'acs')
@@ -125,9 +133,11 @@ function packageWindows() {
 
     const metadataPath = join(acsPath, 'metadata.json')
     const acsMetadata = {
-      Endpoint: 'https://wus3.codesigning.azure.net/',
-      CodeSigningAccountName: 'GitHubInc',
-      CertificateProfileName: 'GitHubInc',
+      Endpoint:
+        process.env.AZURE_CODE_SIGNING_ENDPOINT ??
+        'https://wus3.codesigning.azure.net/',
+      CodeSigningAccountName: acsAccountName,
+      CertificateProfileName: acsProfileName,
       CorrelationId: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
     }
     writeFileSync(metadataPath, JSON.stringify(acsMetadata))

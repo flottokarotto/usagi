@@ -72,10 +72,10 @@ export async function updateLicenseDump(
   const licenseText = await readFile(licenseSource, { encoding: 'utf-8' })
   const appVersion = getVersion()
 
-  summary[`desktop@${appVersion}`] = {
-    repository: 'https://github.com/desktop/desktop',
+  summary[`usagi@${appVersion}`] = {
+    repository: 'https://github.com/flottokarotto/usagi',
     license: 'MIT',
-    source: `https://github.com/desktop/desktop/blob/release-${appVersion}/LICENSE`,
+    source: 'https://github.com/flottokarotto/usagi/blob/development/LICENSE',
     sourceText: licenseText,
   }
 

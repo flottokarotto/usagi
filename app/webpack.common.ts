@@ -124,7 +124,7 @@ export const crash = merge({}, commonConfig, {
   target: 'electron-renderer',
   plugins: [
     new HtmlWebpackPlugin({
-      title: 'GitHub Desktop',
+      title: 'Usagi',
       filename: 'crash.html',
       chunks: ['crash'],
     }),
