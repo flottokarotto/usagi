@@ -3,10 +3,11 @@ import QuickLRU from 'quick-lru'
 
 import { Disposable } from 'event-kit'
 import xor from 'lodash/xor'
-import { Account, getAccountKey } from '../../models/account'
+import { Account, getAccountKey, isGitLabAccount } from '../../models/account'
 import { GitHubRepository } from '../../models/github-repository'
 import { Repository } from '../../models/repository'
 import { API, IAPICheckSuite } from '../api'
+import { GitLabAPI, IGitLabCommitStatus } from '../gitlab-api'
 import { getAccountForRepository } from '../get-account-for-repository'
 import {
   apiCheckRunToRefCheck,
@@ -15,6 +16,7 @@ import {
   getCheckRunActionsWorkflowRuns,
   getLatestCheckRunsById,
   getLatestPRWorkflowRunsLogsForCheckRun,
+  gitLabCommitStatusToRefCheck,
   ICombinedRefCheck,
   IRefCheck,
   manuallySetChecksToPending,
@@ -307,6 +309,11 @@ export class CommitStatusStore {
       return
     }
 
+    if (isGitLabAccount(account)) {
+      await this.refreshGitLabSubscription(key, subscription, account)
+      return
+    }
+
     const api = API.fromAccount(account)
 
     const [statuses, checkRuns] = await Promise.all([
@@ -358,6 +365,46 @@ export class CommitStatusStore {
     if (!this.isSubscriptionCurrent(key, subscription, account)) {
       return
     }
+    this.cache.set(key, { check, fetchedAt: new Date() })
+    subscription.callbacks.forEach(cb => cb(check))
+  }
+
+  private async refreshGitLabSubscription(
+    key: string,
+    subscription: IRefStatusSubscription,
+    account: Account
+  ) {
+    const { owner, name, ref } = subscription
+    const api = new GitLabAPI(account.endpoint, account.token)
+
+    let statuses: ReadonlyArray<IGitLabCommitStatus>
+    try {
+      statuses = await api.getCommitStatuses(`${owner}/${name}`, ref)
+    } catch (e) {
+      log.warn('Failed refreshing GitLab commit status', e)
+      const existingEntry = this.cache.get(key)
+      const check = existingEntry?.check ?? null
+      this.cache.set(key, { check, fetchedAt: new Date() })
+      return
+    }
+
+    if (!this.isSubscriptionCurrent(key, subscription, account)) {
+      return
+    }
+
+    const latestByName = new Map<string, IGitLabCommitStatus>()
+    for (const status of statuses) {
+      const existing = latestByName.get(status.name)
+      if (existing === undefined || status.id > existing.id) {
+        latestByName.set(status.name, status)
+      }
+    }
+
+    const checks = Array.from(
+      latestByName.values(),
+      gitLabCommitStatusToRefCheck
+    )
+    const check = createCombinedCheckFromChecks(checks)
     this.cache.set(key, { check, fetchedAt: new Date() })
     subscription.callbacks.forEach(cb => cb(check))
   }
@@ -606,7 +653,11 @@ export class CommitStatusStore {
   ): Promise<boolean> {
     const { owner, name } = repository
     const account = getAccountForRepository(this.accounts, localRepository)
-    if (account === null || account.endpoint !== repository.endpoint) {
+    if (
+      account === null ||
+      account.endpoint !== repository.endpoint ||
+      isGitLabAccount(account)
+    ) {
       return false
     }
 
@@ -621,7 +672,11 @@ export class CommitStatusStore {
   ): Promise<boolean> {
     const { owner, name } = repository
     const account = getAccountForRepository(this.accounts, localRepository)
-    if (account === null || account.endpoint !== repository.endpoint) {
+    if (
+      account === null ||
+      account.endpoint !== repository.endpoint ||
+      isGitLabAccount(account)
+    ) {
       return false
     }
 
@@ -636,7 +691,11 @@ export class CommitStatusStore {
   ): Promise<boolean> {
     const { owner, name } = repository
     const account = getAccountForRepository(this.accounts, localRepository)
-    if (account === null || account.endpoint !== repository.endpoint) {
+    if (
+      account === null ||
+      account.endpoint !== repository.endpoint ||
+      isGitLabAccount(account)
+    ) {
       return false
     }
 
@@ -651,7 +710,11 @@ export class CommitStatusStore {
   ): Promise<IAPICheckSuite | null> {
     const { owner, name } = repository
     const account = getAccountForRepository(this.accounts, localRepository)
-    if (account === null || account.endpoint !== repository.endpoint) {
+    if (
+      account === null ||
+      account.endpoint !== repository.endpoint ||
+      isGitLabAccount(account)
+    ) {
       return null
     }
 

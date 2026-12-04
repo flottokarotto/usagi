@@ -63,24 +63,4 @@ Usagi Desktop is released under the [MIT License](./LICENSE).
 
 It is a fork and derivative work of [GitHub Desktop](https://github.com/desktop/desktop), developed by GitHub, Inc. and community contributors. Usagi Desktop is not affiliated with, endorsed by, or sponsored by GitHub, Inc. or GitLab Inc.
 
-
-## More Resources
-
-See [desktop.github.com](https://desktop.github.com) for more product-oriented
-information about GitHub Desktop.
-
-See our [getting started documentation](https://docs.github.com/en/desktop/overview/getting-started-with-github-desktop) for more information on how to set up, authenticate, and configure GitHub Desktop.
-
-## License
-
-**[MIT](LICENSE)**
-
-The MIT license grant is not for GitHub's trademarks, which include the logo
-designs. GitHub reserves all trademark and copyright rights in and to all
-GitHub trademarks. GitHub's logos include, for instance, the stylized
-Invertocat designs that include "logo" in the file title in the following
-folder: [logos](app/static/logos).
-
-GitHub® and its stylized versions and the Invertocat mark are GitHub's
-Trademarks or registered Trademarks. When using GitHub's logos, be sure to
-follow the GitHub [logo guidelines](https://github.com/logos).
+The MIT license grant does not cover GitHub's trademarks, including the Invertocat mark and logo designs, which remain the property of GitHub, Inc.

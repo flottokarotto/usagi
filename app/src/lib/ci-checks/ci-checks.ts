@@ -1,5 +1,7 @@
 import { Account } from '../../models/account'
 import { GitHubRepository } from '../../models/github-repository'
+import { assertNever } from '../fatal-error'
+import { IGitLabCommitStatus } from '../gitlab-api'
 import {
   API,
   APICheckConclusion,
@@ -76,6 +78,63 @@ export function apiStatusToRefCheck(apiStatus: IAPIRefStatusItem): IRefCheck {
     appName: '',
     checkSuiteId: null,
     htmlUrl: apiStatus.target_url,
+  }
+}
+
+/**
+ * Convert a GitLab commit pipeline status to a RefCheck model.
+ */
+export function gitLabCommitStatusToRefCheck(
+  gitLabStatus: IGitLabCommitStatus
+): IRefCheck {
+  let status: APICheckStatus
+  let conclusion: APICheckConclusion | null = null
+
+  switch (gitLabStatus.status) {
+    case 'success':
+      status = APICheckStatus.Completed
+      conclusion = APICheckConclusion.Success
+      break
+    case 'failed':
+      status = APICheckStatus.Completed
+      conclusion = APICheckConclusion.Failure
+      break
+    case 'canceled':
+      status = APICheckStatus.Completed
+      conclusion = APICheckConclusion.Canceled
+      break
+    case 'skipped':
+      status = APICheckStatus.Completed
+      conclusion = APICheckConclusion.Skipped
+      break
+    case 'manual':
+      status = APICheckStatus.Completed
+      conclusion = APICheckConclusion.ActionRequired
+      break
+    case 'running':
+      status = APICheckStatus.InProgress
+      break
+    case 'pending':
+      status = APICheckStatus.Queued
+      break
+    default:
+      return assertNever(
+        gitLabStatus.status,
+        `Unknown GitLab commit status: ${gitLabStatus.status}`
+      )
+  }
+
+  return {
+    id: gitLabStatus.id,
+    name: gitLabStatus.name,
+    description:
+      gitLabStatus.description ||
+      getCheckRunShortDescription(status, conclusion),
+    status,
+    conclusion,
+    appName: 'GitLab CI',
+    checkSuiteId: null,
+    htmlUrl: gitLabStatus.target_url,
   }
 }
 

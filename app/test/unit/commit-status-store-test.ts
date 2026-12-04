@@ -440,4 +440,132 @@ describe('CommitStatusStore account assignment', () => {
     assert.strictEqual(store.tryGetStatus(githubRepository, first, ref), null)
     assert.strictEqual(store.tryGetStatus(githubRepository, second, ref), check)
   })
+
+  it('fetches and deduplicates GitLab commit statuses for self-hosted custom domains', async t => {
+    const gitLabEndpoint = 'https://git.example.org/api/v4'
+    const gitLabAccount = new Account(
+      'alice',
+      gitLabEndpoint,
+      'glpat-secret',
+      [],
+      '',
+      10,
+      'Alice'
+    )
+    const gitLabRepo = new GitHubRepository(
+      'project',
+      new Owner('group/subgroup', gitLabEndpoint, 42),
+      42,
+      false,
+      'https://git.example.org/group/subgroup/project'
+    )
+    const localGitLabRepo = new Repository(
+      'project',
+      99,
+      gitLabRepo,
+      false,
+      null,
+      {},
+      false,
+      undefined,
+      undefined,
+      gitLabAccount.login
+    )
+
+    const accountsStore = new AccountsStore(
+      new InMemoryStore(),
+      new AsyncInMemoryStore()
+    )
+    await accountsStore.addAccount(gitLabAccount)
+    const store = new CommitStatusStore(accountsStore)
+    await flushRefreshes()
+
+    let requestedUrl = ''
+    const originalFetch = globalThis.fetch
+    t.after(() => {
+      globalThis.fetch = originalFetch
+    })
+
+    globalThis.fetch = async (input: RequestInfo | URL) => {
+      requestedUrl = input.toString()
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            id: 101,
+            sha: 'deadbeef',
+            status: 'failed',
+            name: 'build',
+            description: 'First attempt failed',
+            target_url: 'https://git.example.org/jobs/101',
+          },
+          {
+            id: 105,
+            sha: 'deadbeef',
+            status: 'success',
+            name: 'build',
+            description: 'Retried build passed',
+            target_url: 'https://git.example.org/jobs/105',
+          },
+          {
+            id: 106,
+            sha: 'deadbeef',
+            status: 'running',
+            name: 'test',
+            description: null,
+            target_url: 'https://git.example.org/jobs/106',
+          },
+        ],
+      } as unknown as Response
+    }
+
+    const check = await new Promise<ICombinedRefCheck>((resolve, reject) => {
+      const timeout = setTimeout(
+        () => reject(new Error('Timed out waiting for GitLab commit status')),
+        5000
+      )
+      t.after(() => clearTimeout(timeout))
+      const subscription = store.subscribe(
+        gitLabRepo,
+        localGitLabRepo,
+        'deadbeef',
+        result => {
+          if (result !== null) {
+            clearTimeout(timeout)
+            resolve(result)
+          }
+        }
+      )
+      t.after(() => subscription.dispose())
+    })
+
+    assert.strictEqual(
+      requestedUrl,
+      'https://git.example.org/api/v4/projects/group%2Fsubgroup%2Fproject/repository/commits/deadbeef/statuses'
+    )
+    assert.strictEqual(check.checks.length, 2)
+    const buildCheck = check.checks.find(c => c.name === 'build')
+    assert.strictEqual(buildCheck?.id, 105)
+    assert.strictEqual(buildCheck?.conclusion, APICheckConclusion.Success)
+    const testCheck = check.checks.find(c => c.name === 'test')
+    assert.strictEqual(testCheck?.status, APICheckStatus.InProgress)
+
+    assert.strictEqual(
+      await store.rerequestCheckSuite(gitLabRepo, localGitLabRepo, 1),
+      false
+    )
+    assert.strictEqual(
+      await store.rerunJob(gitLabRepo, localGitLabRepo, 1),
+      false
+    )
+    assert.strictEqual(
+      await store.rerunFailedJobs(gitLabRepo, localGitLabRepo, 1),
+      false
+    )
+    assert.strictEqual(
+      await store.fetchCheckSuite(gitLabRepo, localGitLabRepo, 1),
+      null
+    )
+  })
 })

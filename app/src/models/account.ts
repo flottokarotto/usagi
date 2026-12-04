@@ -133,13 +133,16 @@ export class Account {
     if (isGitLabAccount(this)) {
       try {
         const hostname = new URL(this.endpoint).hostname
-        return (this._friendlyEndpoint = hostname === 'gitlab.com' ? 'GitLab.com' : hostname)
+        return (this._friendlyEndpoint =
+          hostname === 'gitlab.com' ? 'GitLab.com' : hostname)
       } catch {
         return (this._friendlyEndpoint = 'GitLab')
       }
     }
 
-    return (this._friendlyEndpoint = new URL(getHTMLURL(this.endpoint)).hostname)
+    return (this._friendlyEndpoint = new URL(
+      getHTMLURL(this.endpoint)
+    ).hostname)
   }
 }
 
@@ -147,7 +150,8 @@ export class Account {
  * Whether or not the given account is a GitLab account (GitLab.com or self-hosted GitLab)
  */
 export const isGitLabAccount = (account: Account) =>
-  account.endpoint.includes('gitlab') || account.endpoint.includes('/api/v4')
+  account.endpoint.toLowerCase().includes('gitlab') ||
+  account.endpoint.includes('/api/v4')
 
 /**
  * Whether or not the given account is a GitHub.com account as opposed to

@@ -24,6 +24,7 @@ import { AriaLiveContainer } from '../accessibility/aria-live-container'
 import { SectionFilterList } from '../lib/section-filter-list'
 import { generatePullRequestContextMenuItems } from './pull-request-list-item-context-menu'
 import { showContextualMenu } from '../../lib/menu-item'
+import { isGitLabEndpoint } from '../../lib/gitlab-api'
 
 interface IPullRequestListItem extends IFilterListItem {
   readonly id: string
@@ -222,9 +223,10 @@ export class PullRequestList extends React.Component<
     const { onCheckoutInNewWorktree } = this.props
     const pullRequest = item.pullRequest
 
+    const { endpoint, htmlURL } = pullRequest.base.gitHubRepository
     const isGitLab =
-      pullRequest.base.gitHubRepository.endpoint.includes('gitlab') ||
-      pullRequest.base.gitHubRepository.htmlURL?.includes('gitlab') === true
+      isGitLabEndpoint(endpoint) ||
+      (htmlURL !== null && isGitLabEndpoint(htmlURL))
 
     const items = generatePullRequestContextMenuItems({
       onViewPullRequestOnGitHub: () => {

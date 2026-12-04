@@ -180,6 +180,7 @@ import {
 import {
   getGitLabCreateMergeRequestURL,
   getGitLabWebURLFromRemoteURL,
+  isGitLabEndpoint,
   isGitLabRemoteURL,
 } from '../gitlab-api'
 import { shell } from '../app-shell'
@@ -10303,13 +10304,17 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   public async _showPullRequestByPR(pr: PullRequest): Promise<void> {
-    const { htmlURL: baseRepoUrl } = pr.base.gitHubRepository
+    const { htmlURL: baseRepoUrl, endpoint } = pr.base.gitHubRepository
 
     if (baseRepoUrl === null) {
       return
     }
 
-    const showPrUrl = baseRepoUrl.includes('gitlab')
+    const isGitLab =
+      isGitLabEndpoint(endpoint) ||
+      isGitLabRemoteURL(baseRepoUrl, this.accounts)
+
+    const showPrUrl = isGitLab
       ? `${baseRepoUrl}/-/merge_requests/${pr.pullRequestNumber}`
       : `${baseRepoUrl}/pull/${pr.pullRequestNumber}`
 
@@ -10401,7 +10406,21 @@ export class AppStore extends TypedBaseStore<IAppState> {
       return
     }
 
-    const { parent, owner, name, htmlURL } = gitHubRepository
+    const { parent, owner, name, htmlURL, endpoint } = gitHubRepository
+
+    if (
+      htmlURL !== null &&
+      (isGitLabEndpoint(endpoint) || isGitLabRemoteURL(htmlURL, this.accounts))
+    ) {
+      const mrUrl = getGitLabCreateMergeRequestURL(
+        htmlURL,
+        compareBranch.upstreamWithoutRemote ?? compareBranch.nameWithoutRemote,
+        baseBranch?.nameWithoutRemote
+      )
+      await this._openInBrowser(mrUrl)
+      return
+    }
+
     const isForkContributingToParent =
       isForkedRepositoryContributingToParent(repository)
 

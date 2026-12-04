@@ -45,6 +45,9 @@ export class CloneGitLabRepository extends React.Component<
   ICloneGitLabRepositoryProps,
   ICloneGitLabRepositoryState
 > {
+  private loadRequestId = 0
+  private isUnmounted = false
+
   public constructor(props: ICloneGitLabRepositoryProps) {
     super(props)
 
@@ -67,6 +70,10 @@ export class CloneGitLabRepository extends React.Component<
     }
   }
 
+  public componentWillUnmount() {
+    this.isUnmounted = true
+  }
+
   public componentDidUpdate(prevProps: ICloneGitLabRepositoryProps) {
     if (prevProps.account !== this.props.account && this.props.account) {
       this.setState({ selectedAccount: this.props.account })
@@ -87,23 +94,38 @@ export class CloneGitLabRepository extends React.Component<
   }
 
   private loadRepositories = async (account: Account) => {
-    this.setState({ loading: true, error: null })
+    const requestId = ++this.loadRequestId
+    this.setState({ loading: true, error: null, repositories: [] })
 
     try {
       const api = new GitLabAPI(account.endpoint, account.token)
-      const projects = await api.getProjects(1, 100)
-      const repositories = projects.map(p =>
-        gitLabProjectToAPIRepository(p, account.endpoint)
-      )
-      this.setState({ repositories, loading: false })
-    } catch (e) {
-      this.setState({
-        loading: false,
-        error:
-          e instanceof Error
-            ? e.message
-            : 'Failed to load projects from GitLab',
+      const accumulated = new Array<IAPIRepository>()
+
+      await api.streamUserProjects(projects => {
+        if (this.isUnmounted || this.loadRequestId !== requestId) {
+          return
+        }
+        accumulated.push(
+          ...projects.map(p =>
+            gitLabProjectToAPIRepository(p, account.endpoint)
+          )
+        )
+        this.setState({ repositories: [...accumulated] })
       })
+
+      if (!this.isUnmounted && this.loadRequestId === requestId) {
+        this.setState({ repositories: accumulated, loading: false })
+      }
+    } catch (e) {
+      if (!this.isUnmounted && this.loadRequestId === requestId) {
+        this.setState({
+          loading: false,
+          error:
+            e instanceof Error
+              ? e.message
+              : 'Failed to load projects from GitLab',
+        })
+      }
     }
   }
 

@@ -82,10 +82,11 @@ export function getGitLabAPIEndpoint(baseURL = DefaultGitLabHTMLURL): string {
 export function isGitLabEndpoint(endpoint: string): boolean {
   try {
     const url = new URL(endpoint)
+    const hostname = url.hostname.toLowerCase()
     return (
-      url.hostname === 'gitlab.com' ||
+      hostname === 'gitlab.com' ||
       url.pathname.includes('/api/v4') ||
-      url.hostname.includes('gitlab')
+      hostname.includes('gitlab')
     )
   } catch {
     return false
@@ -312,7 +313,9 @@ export class GitLabAPI {
   ): Promise<ReadonlyArray<IGitLabCommitStatus>> {
     const encoded = encodeURIComponent(projectPathOrId)
     return this.request<ReadonlyArray<IGitLabCommitStatus>>(
-      `projects/${encoded}/repository/commits/${sha}/statuses`
+      `projects/${encoded}/repository/commits/${encodeURIComponent(
+        sha
+      )}/statuses`
     )
   }
 }

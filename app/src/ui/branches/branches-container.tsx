@@ -38,6 +38,7 @@ import {
 } from '../../lib/feature-flag'
 import { PullRequestQuickView } from '../pull-request-quick-view'
 import { Emoji } from '../../lib/emoji'
+import { isGitLabEndpoint } from '../../lib/gitlab-api'
 import classNames from 'classnames'
 
 interface IBranchesContainerProps {
@@ -208,9 +209,10 @@ export class BranchesContainer extends React.Component<
       return null
     }
 
+    const { endpoint, htmlURL } = this.props.repository.gitHubRepository
     const isGitLab =
-      this.props.repository.gitHubRepository.endpoint.includes('gitlab') ||
-      this.props.repository.gitHubRepository.htmlURL?.includes('gitlab') === true
+      isGitLabEndpoint(endpoint) ||
+      (htmlURL !== null && isGitLabEndpoint(htmlURL))
 
     const prTabTitle = isGitLab
       ? __DARWIN__
